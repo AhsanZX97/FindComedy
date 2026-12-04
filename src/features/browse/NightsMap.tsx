@@ -1,25 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { MapContainer, TileLayer, CircleMarker, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, useMap, useMapEvents } from 'react-leaflet'
 import type { ComedyNight, NightType } from '../../types/comedyNight'
 import { formatSchedule } from '../../utils/formatSchedule'
 import { nightSlug } from '../../utils/slug'
 import { useTheme } from '../../context/ThemeContext'
 import CalendarIcon from '../../components/CalendarIcon'
-
-export const TYPE_COLORS: Record<NightType, string> = {
-  'open-mic': '#3b82f6',
-  showcase: '#8b5cf6',
-  pro: '#f59e0b',
-  mixed: '#71717a',
-}
-
-export const TYPE_LABELS: Record<NightType, string> = {
-  'open-mic': 'Open Mic',
-  showcase: 'Showcase',
-  pro: 'Pro Night',
-  mixed: 'Mixed Bill',
-}
+import BaseMap from '../../components/BaseMap'
+import NightMarkers from './NightMarkers'
+import MapLegend from './MapLegend'
+import { TYPE_BADGE_STYLES, TYPE_LABELS } from '../../utils/nightTypes'
 
 function isLondonCoord(lat: number, lng: number): boolean {
   return lat > 51.28 && lat < 51.7 && lng > -0.51 && lng < 0.33
@@ -112,14 +102,7 @@ function MarkerPopup({ night, pos, onClose, isDark }: MarkerPopupProps) {
       <div className="w-56 bg-white dark:bg-zinc-900 ring-1 ring-gray-200 dark:ring-zinc-700 rounded-xl shadow-lg flex flex-col gap-2 p-3">
         {/* Header row */}
         <div className="flex items-start justify-between gap-2">
-          <span
-            className="text-xs font-medium px-2 py-0.5 rounded-full shrink-0"
-            style={{
-              background: `${TYPE_COLORS[night.type]}18`,
-              color: TYPE_COLORS[night.type],
-              border: `1px solid ${TYPE_COLORS[night.type]}44`,
-            }}
-          >
+          <span className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${TYPE_BADGE_STYLES[night.type]}`}>
             {TYPE_LABELS[night.type]}
           </span>
           <button
@@ -187,9 +170,23 @@ interface NightsMapProps {
   onSelect: (id: string) => void
   onDeselect: () => void
   invalidateTrigger?: unknown
+  hoveredId: string | null
+  legendTypes: NightType[]
+  activeType: NightType | null
+  onToggleType: (type: NightType) => void
 }
 
-export default function NightsMap({ nights, selectedId, onSelect, onDeselect, invalidateTrigger }: NightsMapProps) {
+export default function NightsMap({
+  nights,
+  selectedId,
+  onSelect,
+  onDeselect,
+  invalidateTrigger,
+  hoveredId,
+  legendTypes,
+  activeType,
+  onToggleType,
+}: NightsMapProps) {
   const { theme } = useTheme()
   const isDark = theme === 'dark'
   const [popupPos, setPopupPos] = useState<{ x: number; y: number } | null>(null)
@@ -204,41 +201,16 @@ export default function NightsMap({ nights, selectedId, onSelect, onDeselect, in
     if (!selectedNight) setPopupPos(null)
   }, [selectedNight])
 
-  const tileAttribution = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-
   return (
     <div className="isolate h-full w-full relative">
       <MapContainer
         center={[51.505, -0.09]}
         zoom={12}
         style={{ height: '100%', width: '100%' }}
-        attributionControl={false}
       >
-        <TileLayer
-          key={isDark ? 'dark' : 'light'}
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution={tileAttribution}
-          className={isDark ? 'map-tiles-dark' : undefined}
-        />
+        <BaseMap />
 
-        {validNights.map((night) => {
-          const isSelected = night.id === selectedId
-          return (
-            <CircleMarker
-              key={night.id}
-              center={[night.venue.location.lat, night.venue.location.lng]}
-              radius={isSelected ? 12 : 8}
-              pathOptions={{
-                className: 'night-map-marker',
-                fillColor: TYPE_COLORS[night.type],
-                fillOpacity: 1,
-                color: isSelected ? '#f59e0b' : '#ffffff',
-                weight: isSelected ? 3.5 : 2.5,
-              }}
-              eventHandlers={{ click: () => onSelect(night.id) }}
-            />
-          )
-        })}
+        <NightMarkers nights={validNights} selectedId={selectedId} hoveredId={hoveredId} onSelect={onSelect} />
 
         <PopupTracker
           night={selectedNight}
@@ -250,15 +222,7 @@ export default function NightsMap({ nights, selectedId, onSelect, onDeselect, in
         <FitBounds nights={validNights} />
       </MapContainer>
 
-      {/* Legend */}
-      <div className="absolute bottom-4 left-4 z-[999] bg-white/95 dark:bg-zinc-900/95 backdrop-blur rounded-xl p-3 ring-1 ring-gray-200 dark:ring-zinc-800 shadow-sm flex flex-col gap-1.5 pointer-events-none">
-        {(Object.keys(TYPE_COLORS) as NightType[]).map((type) => (
-          <div key={type} className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded-full shrink-0" style={{ background: TYPE_COLORS[type] }} />
-            <span className="text-xs text-gray-600 dark:text-zinc-400">{TYPE_LABELS[type]}</span>
-          </div>
-        ))}
-      </div>
+      <MapLegend types={legendTypes} activeType={activeType} onToggle={onToggleType} />
 
       {/* Map popup */}
       {selectedNight && popupPos && (

@@ -1,6 +1,7 @@
-import { MapContainer, TileLayer, Marker, Popup } from 'react-leaflet'
+import { MapContainer, Marker, Popup } from 'react-leaflet'
 import L from 'leaflet'
 import type { Venue } from '../../types/comedyNight'
+import BaseMap from '../../components/BaseMap'
 
 // Fix Leaflet's broken default icon paths under Vite
 delete (L.Icon.Default.prototype as unknown as Record<string, unknown>)._getIconUrl
@@ -37,12 +38,8 @@ export default function VenueMiniMap({ venue }: VenueMiniMapProps) {
         scrollWheelZoom={false}
         zoomControl={false}
         style={{ height: '100%', width: '100%' }}
-        attributionControl={false}
       >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-        />
+        <BaseMap />
         <Marker position={[lat, lng]}>
           <Popup>{venue.name}</Popup>
         </Marker>

@@ -1,25 +1,12 @@
 import { Link, useNavigate } from 'react-router-dom'
-import type { ComedyNight, NightType, Level } from '../types/comedyNight'
+import type { ComedyNight, Level } from '../types/comedyNight'
 import { useAuth } from '../features/auth/AuthContext'
 import { useSocial } from '../features/social/SocialContext'
 import FavouriteButton from './FavouriteButton'
 import CalendarIcon from './CalendarIcon'
 import { formatSchedule } from '../utils/formatSchedule'
 import { nightSlug } from '../utils/slug'
-
-const TYPE_STYLES: Record<NightType, string> = {
-  'open-mic': 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
-  showcase: 'bg-violet-50 text-violet-700 border border-violet-200 dark:bg-violet-950 dark:text-violet-300 dark:border-violet-800',
-  pro: 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
-  mixed: 'bg-gray-100 text-gray-600 border border-gray-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-600',
-}
-
-const TYPE_LABELS: Record<NightType, string> = {
-  'open-mic': 'Open Mic',
-  showcase: 'Showcase',
-  pro: 'Pro Night',
-  mixed: 'Mixed Bill',
-}
+import { TYPE_BADGE_STYLES, TYPE_LABELS } from '../utils/nightTypes'
 
 const LEVEL_LABELS: Record<Level, string> = {
   new: 'New Acts',
@@ -43,7 +30,7 @@ export default function NightCard({ night, onCardClick, footerAction }: NightCar
     <>
       {/* Type + Level — the hard scan filters */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TYPE_STYLES[night.type]}`}>
+        <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TYPE_BADGE_STYLES[night.type]}`}>
           {TYPE_LABELS[night.type]}
         </span>
         {night.levels.map((level) => (

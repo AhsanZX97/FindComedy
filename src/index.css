@@ -12,13 +12,26 @@
   }
 }
 
-/* Fakes a dark basemap on top of OpenStreetMap's light tiles (no API key required,
-   unlike CARTO's dark_all tileset). */
-.map-tiles-dark {
-  filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
+/* Leaflet paints its own light chrome; match it to the dark basemap. */
+.dark .leaflet-container {
+  @apply bg-zinc-900;
+}
+/* Zoom buttons styled like the rest of the app's controls. */
+.leaflet-container .leaflet-control-zoom.leaflet-bar {
+  @apply overflow-hidden rounded-xl border-0 shadow-sm ring-1 ring-gray-200 dark:ring-zinc-700;
+}
+.leaflet-container .leaflet-control-zoom.leaflet-bar a {
+  @apply border-gray-200 bg-white text-gray-700 hover:bg-gray-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:bg-zinc-800;
+}
+.leaflet-container .leaflet-control-zoom a.leaflet-disabled {
+  @apply text-gray-300 dark:text-zinc-600;
+}
+.dark .leaflet-control-attribution,
+.dark .leaflet-control-attribution a {
+  @apply bg-zinc-900/80 text-zinc-400;
 }
 
-/* A light rim and dark shadow separate venue dots from busy tiles in either theme. */
+/* A light rim and dark shadow separate venue dots from the map in either theme. */
 .night-map-marker {
   filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.7));
 }

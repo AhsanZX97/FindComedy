@@ -34,7 +34,7 @@ Use OKLCH for any new tokens. Existing hexes kept for continuity.
 
 ### Semantic / category colors
 
-Night-type badges (keep, they aid scanning): open-mic = blue, showcase = violet, pro = amber, mixed = neutral gray. Bringer = amber-600 (warn), No bringer = emerald-600 (good). Keep these muted (50/700 light, 950/300 dark), never saturated fills.
+Night-type badges and map dots (keep, they aid scanning): open-mic = amber, showcase = violet, pro = pink, mixed = neutral gray. Open mics are most of the listings, so they carry the brand amber. Bringer = amber-600 (warn), No bringer = emerald-600 (good). Keep these muted (50/700 light, 950/300 dark), never saturated fills.
 
 ### Contrast rules
 

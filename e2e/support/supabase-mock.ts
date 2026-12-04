@@ -237,7 +237,7 @@ export class SupabaseMock {
     // Keep the suite hermetic: drop external map tiles / marker assets so the
     // Leaflet map on the browse page never reaches the network.
     await this.page.route(
-      /(tile\.openstreetmap\.org|unpkg\.com|cartocdn\.com|basemaps)/,
+      /(tile\.openstreetmap\.org|unpkg\.com|openfreemap\.org)/,
       (route) => route.abort(),
     )
 

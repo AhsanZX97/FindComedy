@@ -6,8 +6,9 @@ import NightCard from '../../components/NightCard'
 import FilterBar from './FilterBar'
 import HomeSeoContent from './HomeSeoContent'
 import Header from '../../components/Header'
-import NightsMap, { TYPE_COLORS, TYPE_LABELS } from './NightsMap'
-import type { ComedyNight, Weekday } from '../../types/comedyNight'
+import NightsMap from './NightsMap'
+import { TYPE_BADGE_STYLES, TYPE_LABELS } from '../../utils/nightTypes'
+import type { ComedyNight, NightType, Weekday } from '../../types/comedyNight'
 import { useBrowseFilters } from './useBrowseFilters'
 import { nightSlug } from '../../utils/slug'
 import { useSeo, SITE_URL } from '../../hooks/useSeo'
@@ -59,10 +60,7 @@ function BottomCard({ nightId, nights, onClose }: BottomCardProps) {
     <div className="fixed bottom-0 left-0 right-0 z-[1001] bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 rounded-t-2xl shadow-xl p-5 flex flex-col gap-3 animate-[slideUp_150ms_ease-out]">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-1 min-w-0">
-          <span
-            className="text-xs font-medium px-2 py-0.5 rounded-full w-fit"
-            style={{ background: `${TYPE_COLORS[night.type]}18`, color: TYPE_COLORS[night.type], border: `1px solid ${TYPE_COLORS[night.type]}44` }}
-          >
+          <span className={`text-xs font-medium px-2 py-0.5 rounded-full w-fit ${TYPE_BADGE_STYLES[night.type]}`}>
             {TYPE_LABELS[night.type]}
           </span>
           <h2 className="text-lg font-display font-bold text-gray-900 dark:text-zinc-50 leading-tight">{night.name}</h2>
@@ -85,6 +83,7 @@ function BottomCard({ nightId, nights, onClose }: BottomCardProps) {
 export default function BrowsePage() {
   const [filters, setFilters] = useBrowseFilters()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [hoveredId, setHoveredId] = useState<string | null>(null)
   const [mobileView, setMobileView] = useState<'list' | 'map'>('list')
 
   const nightsState = useNights()
@@ -100,6 +99,12 @@ export default function BrowsePage() {
       }
     }
     return [...boroughs].sort()
+  }, [nightsState])
+
+  const legendTypes = useMemo(() => {
+    if (nightsState.status !== 'ready') return []
+    const present = new Set(nightsState.data.filter((n) => n.status === 'active').map((n) => n.type))
+    return (Object.keys(TYPE_LABELS) as NightType[]).filter((type) => present.has(type))
   }, [nightsState])
 
   const filtered = useMemo(() => {
@@ -161,6 +166,13 @@ export default function BrowsePage() {
               onSelect={handleMarkerSelect}
               onDeselect={() => setSelectedId(null)}
               invalidateTrigger={mobileView}
+              hoveredId={hoveredId}
+              legendTypes={legendTypes}
+              activeType={filters.type}
+              onToggleType={(type) => {
+                setFilters({ ...filters, type: filters.type === type ? null : type })
+                setSelectedId(null)
+              }}
             />
           )}
 
@@ -225,6 +237,10 @@ export default function BrowsePage() {
                   <div
                     key={night.id}
                     ref={(el) => { cardRefs.current[night.id] = el }}
+                    onMouseEnter={() => setHoveredId(night.id)}
+                    onMouseLeave={() => setHoveredId(null)}
+                    onFocus={() => setHoveredId(night.id)}
+                    onBlur={() => setHoveredId(null)}
                     className={`rounded-2xl transition-all ${
                       effectiveSelectedId === night.id
                         ? 'ring-2 ring-amber-400'

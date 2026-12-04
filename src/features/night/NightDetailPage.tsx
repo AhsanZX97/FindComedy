@@ -3,7 +3,7 @@ import gmapsIcon from '../../assets/maps2.png'
 import { useParams, Link, Navigate, useNavigate } from 'react-router-dom'
 import { useNights } from '../../hooks/useNights'
 import { getFreshnessLabel, getFreshnessStatus } from '../../utils/freshness'
-import type { ComedyNight, NightType, Level, SocialLinks } from '../../types/comedyNight'
+import type { ComedyNight, Level, SocialLinks } from '../../types/comedyNight'
 import { useAuth } from '../auth/AuthContext'
 import { useSocial } from '../social/SocialContext'
 import FavouriteButton from '../../components/FavouriteButton'
@@ -19,23 +19,10 @@ import { buildEventJsonLd } from '../../utils/eventJsonLd'
 import { nightSeo } from '../../utils/nightSeo'
 import { useSeo, SITE_URL } from '../../hooks/useSeo'
 import RelatedNights from './RelatedNights'
+import { TYPE_BADGE_STYLES, TYPE_LABELS } from '../../utils/nightTypes'
 
 const VenueMiniMap = lazy(() => import('./VenueMiniMap'))
 
-
-const TYPE_STYLES: Record<NightType, string> = {
-  'open-mic': 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950 dark:text-blue-300 dark:border-blue-800',
-  showcase: 'bg-violet-50 text-violet-700 border border-violet-200 dark:bg-violet-950 dark:text-violet-300 dark:border-violet-800',
-  pro: 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800',
-  mixed: 'bg-gray-100 text-gray-600 border border-gray-200 dark:bg-zinc-800 dark:text-zinc-300 dark:border-zinc-600',
-}
-
-const TYPE_LABELS: Record<NightType, string> = {
-  'open-mic': 'Open Mic',
-  showcase: 'Showcase',
-  pro: 'Pro Night',
-  mixed: 'Mixed Bill',
-}
 
 const LEVEL_LABELS: Record<Level, string> = {
   new: 'New Acts',
@@ -208,7 +195,7 @@ function NightDetail({ night, nights }: NightDetailProps) {
 
           {/* Badges */}
           <div className="flex flex-wrap gap-1.5">
-            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TYPE_STYLES[night.type]}`}>
+            <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TYPE_BADGE_STYLES[night.type]}`}>
               {TYPE_LABELS[night.type]}
             </span>
             {night.levels.map((level) => (
