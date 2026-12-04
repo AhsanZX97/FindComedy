@@ -7,7 +7,9 @@
   },
   "redirects": [
     { "source": "/tonight", "destination": "/", "permanent": true },
-    { "source": "/map", "destination": "/", "permanent": true }
+    { "source": "/map", "destination": "/", "permanent": true },
+    { "source": "/guides", "destination": "/articles", "permanent": true },
+    { "source": "/guides/:slug([a-z0-9-]+)", "destination": "/articles/:slug", "permanent": true }
   ],
   "headers": [
     {
@@ -26,8 +28,8 @@
     { "source": "/night/:slug", "destination": "/night/:slug.html" },
     { "source": "/comedy/:area", "destination": "/comedy/:area.html" },
     { "source": "/comedy", "destination": "/comedy.html" },
-    { "source": "/guides/:slug", "destination": "/guides/:slug.html" },
-    { "source": "/guides", "destination": "/guides.html" },
+    { "source": "/articles/:slug", "destination": "/articles/:slug.html" },
+    { "source": "/articles", "destination": "/articles.html" },
     { "source": "/submit", "destination": "/submit.html" },
     { "source": "/auth", "destination": "/auth.html" },
     { "source": "/my", "destination": "/index.html" },

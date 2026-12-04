@@ -5,7 +5,7 @@ import { useNights } from '../../hooks/useNights'
 import { listGuides } from '../../data/guides'
 import type { StoredGuide } from '../../types/guide'
 import Header from '../../components/Header'
-import RequireAdmin from './RequireAdmin'
+import RequireArticleEditor from './RequireArticleEditor'
 import GuideEditorForm from './GuideEditorForm'
 import DeleteGuideButton from './DeleteGuideButton'
 
@@ -31,10 +31,10 @@ function AdminGuideEditorInner() {
       <Header />
       <main className="max-w-2xl mx-auto px-4 py-8 flex flex-col gap-6">
         <div>
-          <Link to="/guides" className="text-xs text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300">← Guides</Link>
+          <Link to="/articles" className="text-xs text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300">← Articles</Link>
           <h1 className="text-2xl font-display font-bold mt-1">{guide ? 'Edit post' : 'New post'}</h1>
           {guide?.status === 'published' && (
-            <Link to={`/guides/${guide.article.slug}`} className="text-sm text-amber-700 dark:text-amber-400 hover:underline">View live post →</Link>
+            <Link to={`/articles/${guide.article.slug}`} className="text-sm text-amber-700 dark:text-amber-400 hover:underline">View live post →</Link>
           )}
         </div>
 
@@ -49,7 +49,7 @@ function AdminGuideEditorInner() {
         ) : (
           <>
             <GuideEditorForm initial={guide} nights={nightsState.data} takenSlugs={takenSlugs} onSaved={setLastSaved} />
-            {guide && <DeleteGuideButton id={guide.id} onDeleted={() => navigate('/guides', { replace: true })} />}
+            {guide && <DeleteGuideButton id={guide.id} onDeleted={() => navigate('/articles', { replace: true })} />}
           </>
         )}
       </main>
@@ -59,8 +59,8 @@ function AdminGuideEditorInner() {
 
 export default function AdminGuideEditor() {
   return (
-    <RequireAdmin>
+    <RequireArticleEditor>
       <AdminGuideEditorInner />
-    </RequireAdmin>
+    </RequireArticleEditor>
   )
 }

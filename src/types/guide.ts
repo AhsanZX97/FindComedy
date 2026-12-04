@@ -15,12 +15,20 @@ export interface GuideVenueEntry {
   }
 }
 
-/** Free-form prose block, for anything a guide needs to say that isn't about one listed night. */
-export interface GuideSection {
-  heading: string
-  /** Plain text; blank lines separate paragraphs. */
-  body: string
+/** A cover or in-article picture uploaded from the editor. */
+export interface GuideImage {
+  url: string
+  alt?: string
+  credit?: string
+  creditUrl?: string
 }
+
+/** The body of an article, in reading order. Listed nights are optional and sit anywhere. */
+export type GuideBlock =
+  /** Prose with light formatting; see utils/richText. */
+  | { type: 'text'; body: string }
+  | ({ type: 'image'; caption?: string } & GuideImage)
+  | ({ type: 'night' } & GuideVenueEntry)
 
 export interface GuideArticle {
   slug: string
@@ -34,10 +42,13 @@ export interface GuideArticle {
   metaTitle: string
   metaDescription: string
   publishedDate: string
+  coverImage?: GuideImage
+  /** Fixed-layout guides bundled in the code use intro, venues and closingNote. */
   intro: string
   venues: GuideVenueEntry[]
-  sections?: GuideSection[]
   closingNote?: string
+  /** Posts written in the editor use blocks. */
+  blocks?: GuideBlock[]
 }
 
 export type GuideStatus = 'draft' | 'published'

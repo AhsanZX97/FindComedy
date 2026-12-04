@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom'
 import type { GuideArticle } from '../../types/guide'
 import type { ResolvedGuideVenue } from '../../utils/guideVenues'
 import GuideVenueCard from './GuideVenueCard'
-import GuideSections from './GuideSections'
+import GuideVenueSkeleton from './GuideVenueSkeleton'
+import ArticleBody from './ArticleBody'
+import ArticleFigure from './ArticleFigure'
 
 export interface GuideArticleViewProps {
   guide: GuideArticle
@@ -17,6 +19,9 @@ function formatGuideDate(iso: string): string {
 
 /** The article itself, shared by the public page and the editor preview. */
 export default function GuideArticleView({ guide, venues, nightsStatus, nightsError }: GuideArticleViewProps) {
+  const fixedIds = new Set(guide.venues.map((venue) => venue.nightId))
+  const fixedVenues = venues.filter((venue) => fixedIds.has(venue.night.id))
+
   return (
     <>
       <div className="flex flex-col gap-3">
@@ -26,16 +31,18 @@ export default function GuideArticleView({ guide, venues, nightsStatus, nightsEr
             Published {formatGuideDate(guide.publishedDate)}
           </time>
         )}
-        <p className="text-gray-600 dark:text-zinc-400 leading-relaxed">{guide.intro}</p>
-        <Link to="/guides" className="text-sm text-amber-700 dark:text-amber-400 hover:underline">
-          ← All guides
+        {guide.intro && <p className="text-gray-600 dark:text-zinc-400 leading-relaxed">{guide.intro}</p>}
+        <Link to="/articles" className="text-sm text-amber-700 dark:text-amber-400 hover:underline">
+          ← All articles
         </Link>
       </div>
 
-      {nightsStatus === 'loading' && (
+      {guide.coverImage && <ArticleFigure image={guide.coverImage} />}
+
+      {nightsStatus === 'loading' && guide.venues.length > 0 && (
         <div className="flex flex-col gap-4">
           {guide.venues.map((venue) => (
-            <div key={venue.nightId} className="h-48 rounded-2xl bg-white dark:bg-zinc-900 ring-1 ring-gray-200 dark:ring-zinc-800 animate-pulse" />
+            <GuideVenueSkeleton key={venue.nightId} />
           ))}
         </div>
       )}
@@ -46,15 +53,15 @@ export default function GuideArticleView({ guide, venues, nightsStatus, nightsEr
         </div>
       )}
 
-      {nightsStatus === 'ready' && venues.length > 0 && (
+      {nightsStatus === 'ready' && fixedVenues.length > 0 && (
         <div className="flex flex-col gap-4">
-          {venues.map((venue) => (
+          {fixedVenues.map((venue) => (
             <GuideVenueCard key={venue.night.id} venue={venue} />
           ))}
         </div>
       )}
 
-      <GuideSections sections={guide.sections ?? []} />
+      <ArticleBody blocks={guide.blocks ?? []} venues={venues} nightsLoading={nightsStatus === 'loading'} />
 
       {guide.closingNote && (
         <p className="text-sm text-gray-500 dark:text-zinc-400 leading-relaxed">{guide.closingNote}</p>

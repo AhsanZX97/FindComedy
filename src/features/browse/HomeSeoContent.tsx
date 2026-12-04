@@ -22,8 +22,8 @@ export default function HomeSeoContent() {
           <Link to="/comedy" className="font-medium text-amber-700 hover:text-amber-800 hover:underline dark:text-amber-400 dark:hover:text-amber-300">
             Browse by borough
           </Link>
-          <Link to="/guides" className="font-medium text-amber-700 hover:text-amber-800 hover:underline dark:text-amber-400 dark:hover:text-amber-300">
-            Read comedy guides
+          <Link to="/articles" className="font-medium text-amber-700 hover:text-amber-800 hover:underline dark:text-amber-400 dark:hover:text-amber-300">
+            Read comedy articles
           </Link>
           <Link to="/submit" className="font-medium text-amber-700 hover:text-amber-800 hover:underline dark:text-amber-400 dark:hover:text-amber-300">
             Submit a night

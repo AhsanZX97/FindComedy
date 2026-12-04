@@ -26,7 +26,7 @@ export function useGuides(): GuidesResult {
       })
       .catch((err: unknown) => {
         if (!cancelled) {
-          setStored({ status: 'error', message: err instanceof Error ? err.message : 'Failed to load guides' })
+          setStored({ status: 'error', message: err instanceof Error ? err.message : 'Failed to load articles' })
         }
       })
     return () => {

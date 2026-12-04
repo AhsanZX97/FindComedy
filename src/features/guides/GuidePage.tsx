@@ -4,6 +4,7 @@ import { useGuides } from '../../hooks/useGuides'
 import { useNights } from '../../hooks/useNights'
 import { resolveGuideVenues } from '../../utils/guideVenues'
 import { buildGuideJsonLd } from '../../utils/guideJsonLd'
+import { guideNightEntries } from '../../utils/guideBlocks'
 import { useSeo, SITE_URL } from '../../hooks/useSeo'
 import Header from '../../components/Header'
 import GuideArticleView from './GuideArticleView'
@@ -17,18 +18,19 @@ export default function GuidePage() {
 
   const resolved = useMemo(() => {
     if (!guide || nightsState.status !== 'ready') return []
-    return resolveGuideVenues(guide.venues, nightsState.data)
+    return resolveGuideVenues(guideNightEntries(guide), nightsState.data)
   }, [guide, nightsState])
 
   useSeo({
-    title: guide?.metaTitle ?? (isLoading ? 'Comedy Guides | FindComedy' : 'Guide not found | FindComedy'),
+    title: guide?.metaTitle ?? (isLoading ? 'Comedy Articles | FindComedy' : 'Article not found | FindComedy'),
     description: guide?.metaDescription,
-    path: `/guides/${slug}`,
+    path: `/articles/${slug}`,
     type: 'article',
+    image: guide?.coverImage?.url,
     jsonLd: guide ? buildGuideJsonLd(guide, resolved, SITE_URL) : undefined,
   })
 
-  if (!guide && !isLoading) return <Navigate to="/guides" replace />
+  if (!guide && !isLoading) return <Navigate to="/articles" replace />
 
   return (
     <div className="min-h-dvh flex flex-col bg-gray-50 dark:bg-zinc-950 text-gray-900 dark:text-white">

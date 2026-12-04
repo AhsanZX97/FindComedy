@@ -49,18 +49,37 @@ describe('GuideEditorForm', () => {
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({ slug: 'free-comedy-in-brent', status: 'draft' }))
   })
 
-  it('publishes a post built from a listed night', async () => {
+  it('publishes an ordinary article from a title, excerpt and body', async () => {
     renderForm()
-    type('Title', 'Free Comedy')
-    type('Hook', 'One night.')
-    type('Intro', 'An intro.')
-    type('Add a night', seedNights.find((n) => n.status === 'active')!.id)
-    type('night 1 note', 'Good room.')
+    type('Title', 'Five Tips')
+    type('Excerpt', 'Tips for a first open mic.')
+    type('block 1 text', '## Arrive early\nSign-up fills fast.')
     fireEvent.click(screen.getByRole('button', { name: 'Publish' }))
 
     expect(await screen.findByRole('status')).toHaveTextContent('Published.')
     expect(insert).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'published', published_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) }),
+      expect.objectContaining({
+        status: 'published',
+        published_date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+        data: expect.objectContaining({ blocks: [{ type: 'text', body: '## Arrive early\nSign-up fills fast.' }] }),
+      }),
     )
+  })
+
+  it('places a listed night in the body, in the order chosen', async () => {
+    const { id } = seedNights.find((n) => n.status === 'active')!
+    renderForm()
+    type('Title', 'Free Comedy')
+    type('block 1 text', 'An intro.')
+    type('Add a night', id)
+    type('block 2 note', 'Good room.')
+    fireEvent.click(screen.getByRole('button', { name: 'Move block 2 up' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+
+    await screen.findByRole('status')
+    expect(insert.mock.calls[0][0].data.blocks).toEqual([
+      { type: 'night', nightId: id, editorialNote: 'Good room.' },
+      { type: 'text', body: 'An intro.' },
+    ])
   })
 })

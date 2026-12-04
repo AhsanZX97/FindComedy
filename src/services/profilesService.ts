@@ -32,6 +32,17 @@ export async function getIsAdmin(userId: string): Promise<boolean> {
   return Boolean(data)
 }
 
+/** May write articles without being an admin. Admins can always edit them. */
+export async function getIsArticleEditor(userId: string): Promise<boolean> {
+  if (!supabase) return false
+  const { data } = await supabase
+    .from('article_editors')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  return Boolean(data)
+}
+
 export async function getAllProfiles(): Promise<Profile[]> {
   if (!supabase) return []
   const { data, error } = await supabase

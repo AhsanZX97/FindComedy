@@ -6,7 +6,6 @@ import {
   guideWarnings,
   mergeGuides,
   rowToGuide,
-  splitParagraphs,
   validateGuide,
 } from '../guideDraft'
 import type { GuideArticle } from '../../types/guide'
@@ -17,15 +16,16 @@ function guide(overrides: Partial<GuideArticle> = {}): GuideArticle {
     slug: 'free-comedy-brent',
     title: 'Free Comedy in Brent',
     hook: 'Two free nights.',
-    intro: 'Comedy costs nothing here.',
     publishedDate: '2026-12-04',
-    venues: [{ nightId: 'a', editorialNote: 'Good room.' }],
+    blocks: [{ type: 'text', body: 'Comedy costs nothing here.' }],
     ...overrides,
   }
 }
 
 describe('validateGuide', () => {
-  it('accepts a complete guide for publishing', () => {
+  const night = (nightId: string, editorialNote = '') => ({ type: 'night' as const, nightId, editorialNote })
+
+  it('accepts an ordinary text-only article', () => {
     expect(validateGuide(guide(), 'published', [])).toEqual([])
   })
 
@@ -40,60 +40,72 @@ describe('validateGuide', () => {
     expect(validateGuide(guide({ slug: 'Free Comedy!' }), 'draft', [])).toHaveLength(1)
   })
 
-  it('requires hook, intro and date to publish', () => {
-    expect(validateGuide(guide({ hook: ' ', intro: '', publishedDate: '' }), 'published', [])).toHaveLength(3)
+  it('requires an excerpt and date to publish', () => {
+    expect(validateGuide(guide({ hook: ' ', publishedDate: '' }), 'published', [])).toHaveLength(2)
   })
 
-  it('requires at least one night or section to publish', () => {
-    expect(validateGuide(guide({ venues: [] }), 'published', [])).toHaveLength(1)
-    const prose = guide({ venues: [], sections: [{ heading: 'Tips', body: 'Arrive early.' }] })
-    expect(validateGuide(prose, 'published', [])).toEqual([])
+  it('requires some content to publish', () => {
+    expect(validateGuide(guide({ blocks: [{ type: 'text', body: ' ' }] }), 'published', [])).toHaveLength(1)
+    expect(validateGuide(guide({ blocks: [night('a')] }), 'published', [])).toEqual([])
   })
 
-  it('requires a note on each night and rejects the same night twice', () => {
-    const venues = [{ nightId: 'a', editorialNote: '' }, { nightId: 'a', editorialNote: 'x' }]
-    expect(validateGuide(guide({ venues }), 'published', [])).toHaveLength(2)
+  it('rejects the same night twice', () => {
+    expect(validateGuide(guide({ blocks: [night('a'), night('a')] }), 'published', [])).toHaveLength(1)
   })
 
-  it('requires a credit and https credit link for a photo', () => {
-    const venues = [
-      { nightId: 'a', editorialNote: 'x', image: { url: '/p.jpg', credit: '', creditUrl: 'instagram.com/x' } },
-    ]
-    expect(validateGuide(guide({ venues }), 'published', [])).toHaveLength(2)
+  it('requires a credit and https credit link for a night photo', () => {
+    const photo = { url: '/p.jpg', credit: '', creditUrl: 'instagram.com/x' }
+    expect(validateGuide(guide({ blocks: [{ ...night('a'), image: photo }] }), 'published', [])).toHaveLength(2)
+  })
+
+  it('treats cover and article image credits as optional but checks the link', () => {
+    const bare = { url: '/p.jpg' }
+    expect(validateGuide(guide({ coverImage: bare, blocks: [{ type: 'image', ...bare }] }), 'published', [])).toEqual([])
+    const linked = { url: '/p.jpg', creditUrl: 'instagram.com/x' }
+    expect(validateGuide(guide({ coverImage: linked }), 'published', [])).toHaveLength(1)
   })
 })
 
 describe('guideWarnings', () => {
-  it('flags em dashes and nights without a price', () => {
-    expect(guideWarnings(guide({ intro: 'Free — really.' }))).toHaveLength(2)
+  it('flags em dashes, unpriced nights and images without a description', () => {
+    const blocks = [
+      { type: 'night' as const, nightId: 'a', editorialNote: 'x' },
+      { type: 'image' as const, url: '/p.jpg' },
+    ]
+    expect(guideWarnings(guide({ title: 'Free — really', blocks }))).toHaveLength(3)
   })
 
-  it('is silent when copy is clean and priced', () => {
-    const venues = [{ nightId: 'a', editorialNote: 'Good room.', priceNote: 'Free' }]
-    expect(guideWarnings(guide({ venues }))).toEqual([])
+  it('is silent for a clean text article', () => {
+    expect(guideWarnings(guide())).toEqual([])
   })
 })
 
 describe('cleanGuide', () => {
-  it('trims text and drops empty optional fields and sections', () => {
+  it('trims text and drops empty blocks and optional fields', () => {
     const cleaned = cleanGuide(
       guide({
         title: '  Padded  ',
-        closingNote: '  ',
-        sections: [{ heading: '', body: '  ' }],
-        venues: [{ nightId: 'a', editorialNote: ' x ', priceNote: '', image: { url: '', credit: '', creditUrl: '' } }],
+        coverImage: { url: '', alt: 'x' },
+        blocks: [
+          { type: 'text', body: '  ' },
+          { type: 'image', url: '' },
+          { type: 'image', url: '/p.jpg', alt: ' ', caption: ' Hi ' },
+          { type: 'night', nightId: 'a', editorialNote: ' x ', priceNote: '', image: { url: '', credit: '', creditUrl: '' } },
+        ],
       }),
     )
     expect(cleaned.title).toBe('Padded')
-    expect(cleaned.closingNote).toBeUndefined()
-    expect(cleaned.sections).toEqual([])
-    expect(cleaned.venues[0]).toEqual({ nightId: 'a', editorialNote: 'x' })
+    expect(cleaned.coverImage).toBeUndefined()
+    expect(cleaned.blocks).toStrictEqual([
+      { type: 'image', url: '/p.jpg', caption: 'Hi' },
+      { type: 'night', nightId: 'a', editorialNote: 'x' },
+    ])
   })
 })
 
 describe('row mapping', () => {
   it('round-trips a guide through its database row', () => {
-    const article = guide({ metaTitle: 'T', metaDescription: 'D', areaSlug: 'brent', city: 'Brent', sections: [] })
+    const article = guide({ metaTitle: 'T', metaDescription: 'D', areaSlug: 'brent', city: 'Brent' })
     const row = guideToRow(article, 'published')
     expect(rowToGuide({ id: '1', ...row })).toEqual({ id: '1', status: 'published', article })
   })
@@ -119,11 +131,5 @@ describe('mergeGuides', () => {
       ['b', 'Free Comedy in Brent'],
       ['a', 'Bundled'],
     ])
-  })
-})
-
-describe('splitParagraphs', () => {
-  it('splits on blank lines', () => {
-    expect(splitParagraphs('One.\n\n  Two.\n\n\n')).toEqual(['One.', 'Two.'])
   })
 })

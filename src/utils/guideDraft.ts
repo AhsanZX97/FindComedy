@@ -1,4 +1,5 @@
-import type { GuideArticle, GuideStatus, GuideVenueEntry, StoredGuide } from '../types/guide'
+import type { GuideArticle, GuideBlock, GuideImage, GuideStatus, GuideVenueEntry, StoredGuide } from '../types/guide'
+import { guideNightEntries } from './guideBlocks'
 
 export interface GuideRow {
   id: string
@@ -19,7 +20,7 @@ export function emptyGuide(): GuideArticle {
     publishedDate: '',
     intro: '',
     venues: [],
-    sections: [],
+    blocks: [],
   }
 }
 
@@ -35,6 +36,31 @@ function cleanVenue({ nightId, editorialNote, priceNote, caveat, image }: GuideV
   return venue
 }
 
+function cleanImage({ url, alt, credit, creditUrl }: GuideImage): GuideImage {
+  const image: GuideImage = { url }
+  if (optional(alt)) image.alt = optional(alt)
+  if (optional(credit)) image.credit = optional(credit)
+  if (optional(creditUrl)) image.creditUrl = optional(creditUrl)
+  return image
+}
+
+/** A block with nothing in it is dropped rather than published. */
+function cleanBlock(block: GuideBlock): GuideBlock[] {
+  switch (block.type) {
+    case 'text': {
+      const body = block.body.trim()
+      return body ? [{ type: 'text', body }] : []
+    }
+    case 'image': {
+      if (!block.url) return []
+      const caption = optional(block.caption)
+      return [{ type: 'image', ...cleanImage(block), ...(caption && { caption }) }]
+    }
+    case 'night':
+      return [{ type: 'night', ...cleanVenue(block) }]
+  }
+}
+
 export function cleanGuide(guide: GuideArticle): GuideArticle {
   return {
     ...guide,
@@ -45,12 +71,13 @@ export function cleanGuide(guide: GuideArticle): GuideArticle {
     metaDescription: guide.metaDescription.trim(),
     intro: guide.intro.trim(),
     closingNote: optional(guide.closingNote),
+    coverImage: guide.coverImage?.url ? cleanImage(guide.coverImage) : undefined,
     venues: guide.venues.map(cleanVenue),
-    sections: (guide.sections ?? [])
-      .map((s) => ({ heading: s.heading.trim(), body: s.body.trim() }))
-      .filter((s) => s.heading || s.body),
+    blocks: (guide.blocks ?? []).flatMap(cleanBlock),
   }
 }
+
+const isHttps = (url: string): boolean => url.startsWith('https://')
 
 /** Blocking problems. A draft only needs to be findable; publishing needs the full set. */
 export function validateGuide(input: GuideArticle, status: GuideStatus, takenSlugs: string[]): string[] {
@@ -60,36 +87,41 @@ export function validateGuide(input: GuideArticle, status: GuideStatus, takenSlu
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(guide.slug)) {
     errors.push('The URL slug needs lowercase letters, numbers and single hyphens.')
   } else if (takenSlugs.includes(guide.slug)) {
-    errors.push('Another guide already uses this URL slug.')
+    errors.push('Another article already uses this URL slug.')
   }
   if (status === 'draft') return errors
 
-  if (!guide.hook) errors.push('Add a hook.')
-  if (!guide.intro) errors.push('Add an intro.')
+  if (!guide.hook) errors.push('Add an excerpt.')
   if (!guide.publishedDate) errors.push('Pick a publish date.')
-  if (guide.venues.length === 0 && guide.sections?.length === 0) {
-    errors.push('Add at least one night or section.')
-  }
-  if (new Set(guide.venues.map((v) => v.nightId)).size !== guide.venues.length) {
+  const nights = guideNightEntries(guide)
+  if (!guide.intro && !guide.blocks?.length && nights.length === 0) errors.push('Write something in the body.')
+  if (new Set(nights.map((v) => v.nightId)).size !== nights.length) {
     errors.push('The same night is listed twice.')
   }
-  guide.venues.forEach((venue, i) => {
-    const label = `Night ${i + 1}`
-    if (!venue.editorialNote) errors.push(`${label}: add an editorial note.`)
+  nights.forEach((venue, i) => {
     if (!venue.image) return
-    if (!venue.image.credit) errors.push(`${label}: credit the photo.`)
-    if (!venue.image.creditUrl.startsWith('https://')) errors.push(`${label}: the credit link must start with https://.`)
+    // Night photos are borrowed from the night's own pages, so they must be credited.
+    if (!venue.image.credit) errors.push(`Night ${i + 1}: credit the photo.`)
+    if (!isHttps(venue.image.creditUrl)) errors.push(`Night ${i + 1}: the credit link must start with https://.`)
   })
+  const images = [guide.coverImage, ...(guide.blocks ?? []).filter((b) => b.type === 'image')]
+  if (images.some((image) => image?.creditUrl && !isHttps(image.creditUrl))) {
+    errors.push('Image credit links must start with https://.')
+  }
   return errors
 }
 
-/** Non-blocking nudges that keep new posts consistent with the existing ones. */
+/** Non-blocking nudges that keep posts consistent with the existing ones. */
 export function guideWarnings(guide: GuideArticle): string[] {
   const warnings: string[] = []
   if (JSON.stringify(guide).includes('—')) warnings.push('The copy contains an em dash.')
-  guide.venues.forEach((venue, i) => {
+  guideNightEntries(guide).forEach((venue, i) => {
     if (!venue.priceNote?.trim()) warnings.push(`Night ${i + 1} has no price note.`)
   })
+  const images = [guide.coverImage, ...(guide.blocks ?? []).filter((b) => b.type === 'image')]
+  if (images.some((image) => image?.url && !image.alt?.trim())) {
+    warnings.push('An image has no description for screen readers.')
+  }
   return warnings
 }
 
@@ -117,11 +149,4 @@ export function mergeGuides(bundled: GuideArticle[], stored: GuideArticle[]): Gu
   return [...bundled, ...stored.filter((g) => !taken.has(g.slug))].sort((a, b) =>
     b.publishedDate.localeCompare(a.publishedDate),
   )
-}
-
-export function splitParagraphs(body: string): string[] {
-  return body
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean)
 }

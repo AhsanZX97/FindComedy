@@ -7,9 +7,9 @@ function absoluteImage(url: string, siteUrl: string): string {
   return url.startsWith('http') ? url : siteUrl + url
 }
 
-function leadImage(resolved: ResolvedGuideVenue[], siteUrl: string): string {
+function leadImage(guide: GuideArticle, resolved: ResolvedGuideVenue[], siteUrl: string): string {
   const [first] = resolved
-  const url = first?.night.images?.[0] ?? first?.image?.url ?? DEFAULT_OG_IMAGE
+  const url = guide.coverImage?.url ?? first?.night.images?.[0] ?? first?.image?.url ?? DEFAULT_OG_IMAGE
   return absoluteImage(url, siteUrl)
 }
 
@@ -23,13 +23,13 @@ export function buildGuideJsonLd(
   resolved: ResolvedGuideVenue[],
   siteUrl: string,
 ): Record<string, unknown> {
-  const url = `${siteUrl}/guides/${guide.slug}`
+  const url = `${siteUrl}/articles/${guide.slug}`
   return {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: guide.title,
     description: guide.metaDescription,
-    image: leadImage(resolved, siteUrl),
+    image: leadImage(guide, resolved, siteUrl),
     datePublished: guide.publishedDate,
     dateModified: guide.publishedDate,
     mainEntityOfPage: url,

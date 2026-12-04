@@ -16,13 +16,15 @@ import { buildHomeJsonLd, HOME_TITLE, HOME_DESCRIPTION, HOME_SEO_SECTIONS } from
 import { buildAreasItemList, buildBoroughItemList } from './src/utils/areasJsonLd'
 import { describeBoroughScene } from './src/utils/boroughDescription'
 import type { ComedyNight, Level } from './src/types/comedyNight'
-import type { GuideArticle } from './src/types/guide'
+import type { GuideArticle, GuideBlock, GuideImage } from './src/types/guide'
 import { slugify } from './src/utils/slug'
 import { normalizeToBorough } from './src/utils/londonBoroughs'
 import { listGuides } from './src/data/guides'
 import { resolveGuideVenues, type ResolvedGuideVenue } from './src/utils/guideVenues'
-import { mergeGuides, rowToGuide, splitParagraphs, type GuideRow } from './src/utils/guideDraft'
+import { mergeGuides, rowToGuide, type GuideRow } from './src/utils/guideDraft'
 import { relatedNights } from './src/utils/relatedNights'
+import { guideNightEntries } from './src/utils/guideBlocks'
+import { parseRichText, type InlineNode } from './src/utils/richText'
 
 type Env = Record<string, string>
 
@@ -81,7 +83,7 @@ const isIndexable = (n: ComedyNight): boolean => n.status === 'active'
 const NAV_LINKS: { href: string; label: string }[] = [
   { href: '/', label: 'Browse London comedy nights' },
   { href: '/comedy', label: 'Comedy nights by London borough' },
-  { href: '/guides', label: 'Comedy guides' },
+  { href: '/articles', label: 'Comedy articles' },
   { href: '/submit', label: 'Submit a comedy night' },
 ]
 
@@ -121,14 +123,14 @@ function writeSitemap(
   boroughMap: BoroughMap,
   guides: GuideArticle[],
 ): void {
-  const staticPaths = ['/', '/comedy', '/guides', '/submit']
+  const staticPaths = ['/', '/comedy', '/articles', '/submit']
   const nightPaths = nights.filter(isIndexable).map((n) => `/night/${nightSlug(n)}`)
   const areaPaths = [...boroughMap.keys()].sort().map((s) => `/comedy/${s}`)
-  const guidePaths = guides.map((g) => `/guides/${g.slug}`)
+  const guidePaths = guides.map((g) => `/articles/${g.slug}`)
   const buildDate = new Date().toISOString().slice(0, 10)
   // Guide pages carry their own publishedDate as lastmod, since it's real content
   // freshness rather than a build-time snapshot — everything else has no per-item date.
-  const guideLastmod = new Map(guides.map((g) => [`/guides/${g.slug}`, g.publishedDate]))
+  const guideLastmod = new Map(guides.map((g) => [`/articles/${g.slug}`, g.publishedDate]))
   const body = [...staticPaths, ...nightPaths, ...areaPaths, ...guidePaths]
     .map((p) => `  <url><loc>${siteUrl}${p}</loc><lastmod>${guideLastmod.get(p) ?? buildDate}</lastmod></url>`)
     .join('\n')
@@ -347,7 +349,7 @@ function guideVenueMain(v: ResolvedGuideVenue): string {
     price +
     `<p>${escHtml(schedule)}</p>` +
     `<p>${escHtml(night.venue.name)}, ${escHtml(night.venue.address)}</p>` +
-    `<p>${escHtml(v.editorialNote)}</p>` +
+    (v.editorialNote ? `<p>${escHtml(v.editorialNote)}</p>` : '') +
     caveat +
     `<p><a href="/night/${nightSlug(night)}">View on FindComedy</a></p>`
   )
@@ -357,30 +359,62 @@ function formatGuideDate(iso: string): string {
   return new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
+function inlineMain(nodes: InlineNode[]): string {
+  return nodes
+    .map((node) => {
+      if (node.type === 'bold') return `<strong>${escHtml(node.text)}</strong>`
+      if (node.type === 'italic') return `<em>${escHtml(node.text)}</em>`
+      if (node.type === 'link') return `<a href="${escAttr(node.href)}">${escHtml(node.text)}</a>`
+      return escHtml(node.text)
+    })
+    .join('')
+}
+
+function richTextMain(body: string): string {
+  const tags = { paragraph: 'p', heading: 'h2', subheading: 'h3', quote: 'blockquote' } as const
+  return parseRichText(body)
+    .map((node) => {
+      if (node.type !== 'list') return `<${tags[node.type]}>${inlineMain(node.content)}</${tags[node.type]}>`
+      const tag = node.ordered ? 'ol' : 'ul'
+      return `<${tag}>${node.items.map((item) => `<li>${inlineMain(item)}</li>`).join('')}</${tag}>`
+    })
+    .join('')
+}
+
+function figureMain({ url, alt, credit }: GuideImage, caption?: string): string {
+  const text = [caption, credit && `Photo: ${credit}`].filter(Boolean).join(' · ')
+  const figcaption = text ? `<figcaption>${escHtml(text)}</figcaption>` : ''
+  return `<figure><img src="${escAttr(url)}" alt="${escAttr(alt ?? '')}" />${figcaption}</figure>`
+}
+
+function guideBlockMain(block: GuideBlock, nights: ComedyNight[]): string {
+  if (block.type === 'text') return richTextMain(block.body)
+  if (block.type === 'image') return figureMain(block, block.caption)
+  return resolveGuideVenues([block], nights).map(guideVenueMain).join('')
+}
+
 function guideMain(guide: GuideArticle, nights: ComedyNight[]): string {
   const resolved = resolveGuideVenues(guide.venues, nights)
   const parts = [
     `<h1>${escHtml(guide.title)}</h1>`,
     `<time datetime="${guide.publishedDate}">Published ${escHtml(formatGuideDate(guide.publishedDate))}</time>`,
-    `<p>${escHtml(guide.intro)}</p>`,
   ]
+  if (guide.coverImage) parts.push(figureMain(guide.coverImage))
+  if (guide.intro) parts.push(`<p>${escHtml(guide.intro)}</p>`)
   parts.push(...resolved.map(guideVenueMain))
-  for (const section of guide.sections ?? []) {
-    if (section.heading) parts.push(`<h2>${escHtml(section.heading)}</h2>`)
-    parts.push(...splitParagraphs(section.body).map((paragraph) => `<p>${escHtml(paragraph)}</p>`))
-  }
+  parts.push(...(guide.blocks ?? []).map((block) => guideBlockMain(block, nights)))
   if (guide.closingNote) parts.push(`<p>${escHtml(guide.closingNote)}</p>`)
   if (guide.areaSlug) {
-    parts.push(`<p><a href="/comedy/${guide.areaSlug}">See every comedy night in ${escHtml(guide.city)}</a></p>`)
+    parts.push(`<p><a href="/comedy/${escAttr(guide.areaSlug)}">See every comedy night in ${escHtml(guide.city)}</a></p>`)
   }
   return parts.join('')
 }
 
 function prerenderGuidesIndex(dist: string, siteUrl: string, boroughMap: BoroughMap, guides: GuideArticle[]): void {
   const template = readFileSync(resolve(dist, 'index.html'), 'utf8')
-  const title = 'Comedy Guides | FindComedy'
-  const description = "City-by-city guides to comedy nights in London, built from FindComedy's own listings."
-  const { canonical, metas } = buildSeoTags({ title, description, baseUrl: siteUrl, path: '/guides', type: 'website' })
+  const title = 'Comedy Articles | FindComedy'
+  const description = "Articles about comedy nights in London, built from FindComedy's own listings."
+  const { canonical, metas } = buildSeoTags({ title, description, baseUrl: siteUrl, path: '/articles', type: 'website' })
   const head = [
     `    <link rel="canonical" href="${escAttr(canonical)}" />`,
     ...metas.map((m) => `    <meta ${m.attr}="${m.key}" content="${escAttr(m.content)}" />`),
@@ -388,16 +422,16 @@ function prerenderGuidesIndex(dist: string, siteUrl: string, boroughMap: Borough
   const items = guides
     .map(
       (g) =>
-        `<li><a href="/guides/${g.slug}">${escHtml(g.title)}</a> — ${escHtml(g.hook)} <time datetime="${g.publishedDate}">${g.publishedDate}</time></li>`,
+        `<li><a href="/articles/${g.slug}">${escHtml(g.title)}</a> — ${escHtml(g.hook)} <time datetime="${g.publishedDate}">${g.publishedDate}</time></li>`,
     )
     .join('')
-  const main = `<h1>Comedy Guides</h1><p>${escHtml(description)}</p><ul>${items}</ul>`
+  const main = `<h1>Comedy Articles</h1><p>${escHtml(description)}</p><ul>${items}</ul>`
   const html = template
     .replace(/<title>[\s\S]*?<\/title>/, `<title>${escHtml(title)}</title>`)
     .replace(/\s*<meta name="description"[^>]*>/, '')
     .replace('</head>', `${head}\n  </head>`)
-  writeFileSync(resolve(dist, 'guides.html'), injectBody(html, pageBody('/guides', boroughMap, main)))
-  console.log('[seo] prerendered /guides index')
+  writeFileSync(resolve(dist, 'articles.html'), injectBody(html, pageBody('/articles', boroughMap, main)))
+  console.log('[seo] prerendered /articles index')
 }
 
 function prerenderGuidePages(
@@ -408,15 +442,15 @@ function prerenderGuidePages(
   nights: ComedyNight[],
 ): void {
   const template = readFileSync(resolve(dist, 'index.html'), 'utf8')
-  mkdirSync(resolve(dist, 'guides'), { recursive: true })
+  mkdirSync(resolve(dist, 'articles'), { recursive: true })
   for (const guide of guides) {
-    const resolved = resolveGuideVenues(guide.venues, nights)
+    const resolved = resolveGuideVenues(guideNightEntries(guide), nights)
     const { canonical, metas, jsonLd } = buildSeoTags({
       title: guide.metaTitle,
       description: guide.metaDescription,
       baseUrl: siteUrl,
-      path: `/guides/${guide.slug}`,
-      image: resolved[0]?.night.images?.[0] ?? resolved[0]?.image?.url,
+      path: `/articles/${guide.slug}`,
+      image: guide.coverImage?.url ?? resolved[0]?.night.images?.[0] ?? resolved[0]?.image?.url,
       type: 'article',
       jsonLd: buildGuideJsonLd(guide, resolved, siteUrl),
     })
@@ -430,11 +464,11 @@ function prerenderGuidePages(
       .replace(/\s*<meta name="description"[^>]*>/, '')
       .replace('</head>', `${head}\n  </head>`)
     writeFileSync(
-      resolve(dist, 'guides', `${guide.slug}.html`),
-      injectBody(html, pageBody(`/guides/${guide.slug}`, boroughMap, guideMain(guide, nights))),
+      resolve(dist, 'articles', `${guide.slug}.html`),
+      injectBody(html, pageBody(`/articles/${guide.slug}`, boroughMap, guideMain(guide, nights))),
     )
   }
-  console.log(`[seo] prerendered ${guides.length} guide pages`)
+  console.log(`[seo] prerendered ${guides.length} article pages`)
 }
 
 /**

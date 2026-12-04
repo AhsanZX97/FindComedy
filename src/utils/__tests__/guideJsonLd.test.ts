@@ -61,7 +61,7 @@ describe('buildGuideJsonLd', () => {
     expect(data.headline).toBe('Best Cheap Comedy Clubs in Hackney')
     expect(data.datePublished).toBe('2026-08-25')
     expect(data.dateModified).toBe('2026-08-25')
-    expect(data.mainEntityOfPage).toBe('https://www.findcomedy.xyz/guides/best-cheap-comedy-clubs-hackney')
+    expect(data.mainEntityOfPage).toBe('https://www.findcomedy.xyz/articles/best-cheap-comedy-clubs-hackney')
   })
 
   it('uses the first resolved venue photo as an absolute image url', () => {

@@ -27,8 +27,8 @@ export default function App() {
         <Route path="/" element={<BrowsePage />} />
         <Route path="/comedy" element={<AreasIndexPage />} />
         <Route path="/comedy/:areaSlug" element={<AreaPage />} />
-        <Route path="/guides" element={<GuidesIndexPage />} />
-        <Route path="/guides/:slug" element={<GuidePage />} />
+        <Route path="/articles" element={<GuidesIndexPage />} />
+        <Route path="/articles/:slug" element={<GuidePage />} />
         <Route path="/tonight" element={<Navigate to="/" replace />} />
         <Route path="/map" element={<Navigate to="/" replace />} />
         <Route path="/night/:id" element={<NightDetailPage />} />
@@ -41,8 +41,8 @@ export default function App() {
         <Route path="/admin/queue/:id" element={<AdminSubmissionReview />} />
         <Route path="/admin/feedback" element={<AdminFeedback />} />
         <Route path="/admin/users" element={<AdminUsers />} />
-        <Route path="/admin/guides/new" element={<AdminGuideEditor />} />
-        <Route path="/admin/guides/:id" element={<AdminGuideEditor />} />
+        <Route path="/admin/articles/new" element={<AdminGuideEditor />} />
+        <Route path="/admin/articles/:id" element={<AdminGuideEditor />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
