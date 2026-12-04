@@ -27,7 +27,7 @@ function formatTodayDate(): string {
 
 function CardSkeleton() {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-white dark:bg-zinc-900 p-5 ring-1 ring-gray-200 dark:ring-zinc-800 animate-pulse">
+    <div className="flex flex-col gap-2 rounded-2xl bg-white dark:bg-zinc-900 p-4 ring-1 ring-gray-200 dark:ring-zinc-800 animate-pulse">
       <div className="flex gap-1.5">
         <div className="h-5 w-20 rounded-full bg-gray-200 dark:bg-zinc-800" />
         <div className="h-5 w-16 rounded-full bg-gray-200 dark:bg-zinc-800" />
@@ -38,7 +38,6 @@ function CardSkeleton() {
         <div className="h-3 w-1/3 rounded bg-gray-100 dark:bg-zinc-700" />
       </div>
       <div className="h-4 w-2/5 rounded bg-gray-200 dark:bg-zinc-800" />
-      <div className="h-px w-full bg-gray-100 dark:bg-zinc-800 mt-auto" />
       <div className="flex justify-between">
         <div className="h-3 w-16 rounded bg-gray-100 dark:bg-zinc-700" />
         <div className="h-3 w-12 rounded bg-gray-100 dark:bg-zinc-700" />
@@ -113,6 +112,10 @@ export default function BrowsePage() {
     return filters.weekdays.length > 0 ? sortByTime(results) : results
   }, [nightsState, filters])
 
+  const isFiltered =
+    nightsState.status === 'ready' &&
+    filtered.length < nightsState.data.filter((n) => n.status === 'active').length
+
   const selectedNight = filtered.find((n) => n.id === selectedId) ?? null
   const effectiveSelectedId = selectedNight ? selectedId : null
 
@@ -162,6 +165,7 @@ export default function BrowsePage() {
           {nightsState.status === 'ready' && (
             <NightsMap
               nights={filtered}
+              isFiltered={isFiltered}
               selectedId={effectiveSelectedId}
               onSelect={handleMarkerSelect}
               onDeselect={() => setSelectedId(null)}
@@ -232,7 +236,7 @@ export default function BrowsePage() {
             )}
 
             {nightsState.status === 'ready' && filtered.length > 0 && (
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-2">
                 {filtered.map((night) => (
                   <div
                     key={night.id}

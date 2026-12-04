@@ -28,8 +28,8 @@ export default function NightCard({ night, onCardClick, footerAction }: NightCar
 
   const bodyContent = (
     <>
-      {/* Type + Level — the hard scan filters */}
-      <div className="flex flex-wrap items-center gap-1.5">
+      {/* Type, level and bringer — the hard scan filters. pr-8 clears the favourite button. */}
+      <div className="flex flex-wrap items-center gap-1.5 pr-8">
         <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${TYPE_BADGE_STYLES[night.type]}`}>
           {TYPE_LABELS[night.type]}
         </span>
@@ -41,10 +41,19 @@ export default function NightCard({ night, onCardClick, footerAction }: NightCar
             {LEVEL_LABELS[level]}
           </span>
         ))}
+        {night.bringer.required ? (
+          <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
+            Bringer{night.bringer.count ? ` · ${night.bringer.count}` : ''}
+          </span>
+        ) : (
+          <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
+            No bringer
+          </span>
+        )}
       </div>
 
       {/* Night name — primary identity, readable ink not accent */}
-      <h2 className="text-lg font-display font-bold text-gray-900 dark:text-zinc-50 group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors leading-tight text-balance">
+      <h2 className="text-base font-display font-bold text-gray-900 dark:text-zinc-50 group-hover:text-amber-700 dark:group-hover:text-amber-400 transition-colors leading-tight text-balance">
         {night.name}
       </h2>
 
@@ -56,33 +65,22 @@ export default function NightCard({ night, onCardClick, footerAction }: NightCar
         </p>
       )}
 
-      {/* Venue */}
-      <div className="flex flex-col gap-0.5">
-        <span className="text-sm text-gray-700 dark:text-zinc-300">{night.venue.name}</span>
-        <span className="text-xs text-gray-400 dark:text-zinc-500">
-          {night.venue.area}
-          {night.venue.nearestStation ? ` · ${night.venue.nearestStation}` : ''}
-        </span>
-      </div>
-
-      {/* Footer: bringer chip + optional action */}
-      <div className="flex flex-wrap items-center gap-2 mt-auto pt-3 border-t border-gray-100 dark:border-zinc-800">
-        {night.bringer.required ? (
-          <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 border border-amber-200 dark:bg-amber-950 dark:text-amber-300 dark:border-amber-800">
-            Bringer{night.bringer.count ? ` · ${night.bringer.count}` : ''}
+      {/* Venue + optional action share the last line */}
+      <div className="mt-auto flex items-end justify-between gap-3">
+        <p className="min-w-0 text-sm text-gray-700 dark:text-zinc-300">
+          {night.venue.name}
+          <span className="block text-xs text-gray-400 dark:text-zinc-500">
+            {night.venue.area}
+            {night.venue.nearestStation ? ` · ${night.venue.nearestStation}` : ''}
           </span>
-        ) : (
-          <span className="inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 border border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300 dark:border-emerald-800">
-            No bringer
-          </span>
-        )}
-        {footerAction && <div className="ml-auto">{footerAction}</div>}
+        </p>
+        {footerAction && <div className="shrink-0">{footerAction}</div>}
       </div>
     </>
   )
 
   const innerClass =
-    'flex flex-col gap-3 p-5 pr-12 text-left w-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:focus-visible:ring-amber-400'
+    'flex flex-col gap-2 p-4 text-left w-full rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 dark:focus-visible:ring-amber-400'
 
   return (
     <div className="group relative flex flex-col rounded-2xl bg-white dark:bg-zinc-900 ring-1 ring-gray-200 dark:ring-zinc-800 hover:ring-gray-300 dark:hover:ring-zinc-700 hover:shadow-sm transition-all duration-150">
@@ -97,7 +95,7 @@ export default function NightCard({ night, onCardClick, footerAction }: NightCar
       )}
 
       {/* Favourite button — absolutely positioned so it doesn't nest inside <a> */}
-      <div className="absolute top-4 right-4 z-10">
+      <div className="absolute top-3 right-3 z-10">
         <FavouriteButton
           isFavourited={isFavourite(night.id)}
           onToggle={() => void toggleFavourite(night.id)}

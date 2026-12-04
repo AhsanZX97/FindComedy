@@ -8,6 +8,7 @@ const map = vi.hoisted(() => ({
   resize: new Set<() => void>(),
   getSize: () => map.size,
   fitBounds: vi.fn(),
+  setView: vi.fn(),
   on: (_: string, fn: () => void) => map.resize.add(fn),
   off: (_: string, fn: () => void) => map.resize.delete(fn),
 }))
@@ -30,16 +31,35 @@ describe('FitBounds', () => {
     map.size = { x: 800, y: 600 }
     map.resize.clear()
     map.fitBounds.mockClear()
+    map.setView.mockClear()
   })
 
-  it('fits the map around the nights', () => {
-    render(<FitBounds nights={nights} />)
+  it('opens on central London when nothing is filtered out', () => {
+    render(<FitBounds nights={nights} isFiltered={false} />)
+    expect(map.setView).toHaveBeenCalledWith([51.515, -0.11], 12, expect.anything())
+    expect(map.fitBounds).not.toHaveBeenCalled()
+  })
+
+  it('opens one zoom level further out on a narrow screen', () => {
+    map.size = { x: 375, y: 700 }
+    render(<FitBounds nights={nights} isFiltered={false} />)
+    expect(map.setView).toHaveBeenCalledWith([51.515, -0.11], 11, expect.anything())
+  })
+
+  it('returns to central London when filters are cleared', () => {
+    const { rerender } = render(<FitBounds nights={[nights[0]]} isFiltered />)
+    rerender(<FitBounds nights={nights} isFiltered={false} />)
+    expect(map.setView).toHaveBeenCalledTimes(1)
+  })
+
+  it('fits the map around filtered nights', () => {
+    render(<FitBounds nights={nights} isFiltered />)
     expect(map.fitBounds).toHaveBeenCalledWith([[51.5, -0.2], [51.6, 0.1]], expect.anything())
   })
 
   it('waits until a hidden map has a size before fitting', () => {
     map.size = { x: 0, y: 0 }
-    render(<FitBounds nights={nights} />)
+    render(<FitBounds nights={nights} isFiltered />)
     expect(map.fitBounds).not.toHaveBeenCalled()
 
     resizeTo(375, 700)
@@ -47,15 +67,15 @@ describe('FitBounds', () => {
   })
 
   it('keeps the visitor’s view when the same nights are resized or re-rendered', () => {
-    const { rerender } = render(<FitBounds nights={nights} />)
+    const { rerender } = render(<FitBounds nights={nights} isFiltered />)
     resizeTo(375, 700)
-    rerender(<FitBounds nights={[...nights]} />)
+    rerender(<FitBounds nights={[...nights]} isFiltered />)
     expect(map.fitBounds).toHaveBeenCalledTimes(1)
   })
 
   it('fits again when the set of nights changes', () => {
-    const { rerender } = render(<FitBounds nights={nights} />)
-    rerender(<FitBounds nights={[nights[0]]} />)
+    const { rerender } = render(<FitBounds nights={nights} isFiltered />)
+    rerender(<FitBounds nights={[nights[0]]} isFiltered />)
     expect(map.fitBounds).toHaveBeenCalledTimes(2)
   })
 })

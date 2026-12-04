@@ -152,6 +152,7 @@ function MarkerPopup({ night, pos, onClose, isDark }: MarkerPopupProps) {
 
 interface NightsMapProps {
   nights: ComedyNight[]
+  isFiltered: boolean
   selectedId: string | null
   onSelect: (id: string) => void
   onDeselect: () => void
@@ -164,6 +165,7 @@ interface NightsMapProps {
 
 export default function NightsMap({
   nights,
+  isFiltered,
   selectedId,
   onSelect,
   onDeselect,
@@ -205,7 +207,7 @@ export default function NightsMap({
         />
         <PanToSelected night={selectedNight} />
         <InvalidateSize trigger={invalidateTrigger} />
-        <FitBounds nights={validNights} />
+        <FitBounds nights={validNights} isFiltered={isFiltered} />
       </MapContainer>
 
       <MapLegend types={legendTypes} activeType={activeType} onToggle={onToggleType} />
