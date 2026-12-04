@@ -8,4 +8,8 @@ describe('deployment security headers', () => {
     expect(vercelConfig).toContain('"key": "Content-Security-Policy"')
     expect(vercelConfig).toContain("default-src 'self'")
   })
+
+  it('allows images uploaded to Supabase storage', () => {
+    expect(vercelConfig).toMatch(/img-src [^;]*https:\/\/\*\.supabase\.co/)
+  })
 })

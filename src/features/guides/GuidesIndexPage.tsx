@@ -1,11 +1,13 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { listGuides } from '../../data/guides'
+import { useGuides } from '../../hooks/useGuides'
+import { useAuth } from '../auth/AuthContext'
 import { useNights } from '../../hooks/useNights'
 import { resolveGuideVenues } from '../../utils/guideVenues'
 import { useSeo } from '../../hooks/useSeo'
 import Header from '../../components/Header'
 import GuideThumbnail from './GuideThumbnail'
+import GuideAdminPanel from './GuideAdminPanel'
 
 const TITLE = 'Comedy Guides | FindComedy'
 const DESCRIPTION = 'City-by-city guides to comedy nights in London, built from FindComedy\'s own listings.'
@@ -15,7 +17,8 @@ function formatGuideDate(iso: string): string {
 }
 
 export default function GuidesIndexPage() {
-  const guides = listGuides()
+  const { guides, stored } = useGuides()
+  const { isAdmin } = useAuth()
   const nightsState = useNights()
   const nights = nightsState.status === 'ready' ? nightsState.data : []
 
@@ -42,6 +45,8 @@ export default function GuidesIndexPage() {
             can actually click through to and save.
           </p>
         </div>
+
+        {isAdmin && <GuideAdminPanel stored={stored} />}
 
         <div className="flex flex-col gap-4">
           {guides.map((guide) => (

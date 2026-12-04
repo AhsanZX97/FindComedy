@@ -21,6 +21,7 @@ import { slugify } from './src/utils/slug'
 import { normalizeToBorough } from './src/utils/londonBoroughs'
 import { listGuides } from './src/data/guides'
 import { resolveGuideVenues, type ResolvedGuideVenue } from './src/utils/guideVenues'
+import { mergeGuides, rowToGuide, splitParagraphs, type GuideRow } from './src/utils/guideDraft'
 import { relatedNights } from './src/utils/relatedNights'
 
 type Env = Record<string, string>
@@ -41,6 +42,25 @@ async function fetchNights(env: Env): Promise<ComedyNight[]> {
   } catch (err) {
     console.warn(`[seo] Supabase fetch threw (${String(err)}); using seed data.`)
     return seedNights
+  }
+}
+
+// Bundled guides plus those published from the admin editor. The anon key only ever sees
+// published rows; a failed fetch (e.g. migration 008 not run yet) keeps the bundled ones.
+async function fetchGuides(env: Env): Promise<GuideArticle[]> {
+  const url = env.VITE_SUPABASE_URL
+  const key = env.VITE_SUPABASE_ANON_KEY
+  if (!url || !key) return listGuides()
+  try {
+    const { data, error } = await createClient(url, key).from('guides').select('*').eq('status', 'published')
+    if (error || !data) {
+      console.warn(`[seo] Guides fetch failed (${error?.message ?? 'no data'}); using bundled guides.`)
+      return listGuides()
+    }
+    return mergeGuides(listGuides(), data.map((row) => rowToGuide(row as GuideRow).article))
+  } catch (err) {
+    console.warn(`[seo] Guides fetch threw (${String(err)}); using bundled guides.`)
+    return listGuides()
   }
 }
 
@@ -345,8 +365,14 @@ function guideMain(guide: GuideArticle, nights: ComedyNight[]): string {
     `<p>${escHtml(guide.intro)}</p>`,
   ]
   parts.push(...resolved.map(guideVenueMain))
+  for (const section of guide.sections ?? []) {
+    if (section.heading) parts.push(`<h2>${escHtml(section.heading)}</h2>`)
+    parts.push(...splitParagraphs(section.body).map((paragraph) => `<p>${escHtml(paragraph)}</p>`))
+  }
   if (guide.closingNote) parts.push(`<p>${escHtml(guide.closingNote)}</p>`)
-  parts.push(`<p><a href="/comedy/${guide.areaSlug}">See every comedy night in ${escHtml(guide.city)}</a></p>`)
+  if (guide.areaSlug) {
+    parts.push(`<p><a href="/comedy/${guide.areaSlug}">See every comedy night in ${escHtml(guide.city)}</a></p>`)
+  }
   return parts.join('')
 }
 
@@ -561,7 +587,7 @@ function seoArtifacts(siteUrl: string, env: Env): Plugin {
       const dist = resolve(process.cwd(), 'dist')
       const nights = await fetchNights(env)
       const boroughMap = buildBoroughMap(nights)
-      const guides = listGuides()
+      const guides = await fetchGuides(env)
       writeSitemap(dist, siteUrl, nights, boroughMap, guides)
       prerenderNights(dist, siteUrl, nights, boroughMap)
       prerenderAreasIndex(dist, siteUrl, boroughMap, nights)

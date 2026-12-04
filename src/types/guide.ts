@@ -7,7 +7,7 @@ export interface GuideVenueEntry {
   priceNote?: string
   /** Set when a fact about the listing couldn't be fully verified against the venue itself. */
   caveat?: string
-  /** A show photo/poster sourced from the night's own social page — self-hosted locally, not hotlinked. */
+  /** A show photo/poster sourced from the night's own social page — self-hosted, not hotlinked. */
   image?: {
     url: string
     credit: string
@@ -15,11 +15,19 @@ export interface GuideVenueEntry {
   }
 }
 
+/** Free-form prose block, for anything a guide needs to say that isn't about one listed night. */
+export interface GuideSection {
+  heading: string
+  /** Plain text; blank lines separate paragraphs. */
+  body: string
+}
+
 export interface GuideArticle {
   slug: string
+  /** Empty for a guide that isn't about one borough. */
   city: string
   /** Slug of the matching /comedy/:areaSlug borough page, for a link back to live listings. */
-  areaSlug: string
+  areaSlug?: string
   title: string
   /** Short one-line teaser shown on the guides index card. */
   hook: string
@@ -28,5 +36,15 @@ export interface GuideArticle {
   publishedDate: string
   intro: string
   venues: GuideVenueEntry[]
+  sections?: GuideSection[]
   closingNote?: string
+}
+
+export type GuideStatus = 'draft' | 'published'
+
+/** A guide created in the admin editor (as opposed to one bundled in src/data/guides.ts). */
+export interface StoredGuide {
+  id: string
+  status: GuideStatus
+  article: GuideArticle
 }

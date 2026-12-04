@@ -14,6 +14,7 @@ const AdminSubmissions = lazy(() => import('./features/admin/AdminSubmissions'))
 const AdminFeedback = lazy(() => import('./features/admin/AdminFeedback'))
 const AdminSubmissionReview = lazy(() => import('./features/admin/AdminSubmissionReview'))
 const AdminUsers = lazy(() => import('./features/admin/AdminUsers'))
+const AdminGuideEditor = lazy(() => import('./features/admin/AdminGuideEditor'))
 const AreaPage = lazy(() => import('./features/area/AreaPage'))
 const AreasIndexPage = lazy(() => import('./features/area/AreasIndexPage'))
 const GuidesIndexPage = lazy(() => import('./features/guides/GuidesIndexPage'))
@@ -40,6 +41,8 @@ export default function App() {
         <Route path="/admin/queue/:id" element={<AdminSubmissionReview />} />
         <Route path="/admin/feedback" element={<AdminFeedback />} />
         <Route path="/admin/users" element={<AdminUsers />} />
+        <Route path="/admin/guides/new" element={<AdminGuideEditor />} />
+        <Route path="/admin/guides/:id" element={<AdminGuideEditor />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Suspense>
