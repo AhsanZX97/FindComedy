@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { MapContainer, useMap, useMapEvents } from 'react-leaflet'
 import type { ComedyNight, NightType } from '../../types/comedyNight'
@@ -9,6 +9,7 @@ import CalendarIcon from '../../components/CalendarIcon'
 import BaseMap from '../../components/BaseMap'
 import NightMarkers from './NightMarkers'
 import MapLegend from './MapLegend'
+import FitBounds from './FitBounds'
 import { TYPE_BADGE_STYLES, TYPE_LABELS } from '../../utils/nightTypes'
 
 function isLondonCoord(lat: number, lng: number): boolean {
@@ -18,21 +19,6 @@ function isLondonCoord(lat: number, lng: number): boolean {
 function InvalidateSize({ trigger }: { trigger: unknown }) {
   const map = useMap()
   useEffect(() => { map.invalidateSize() }, [map, trigger])
-  return null
-}
-
-function FitBounds({ nights }: { nights: ComedyNight[] }) {
-  const map = useMap()
-  const key = useMemo(() => nights.map((n) => n.id).sort().join(','), [nights])
-  useEffect(() => {
-    if (nights.length === 0) return
-    const lats = nights.map((n) => n.venue.location.lat)
-    const lngs = nights.map((n) => n.venue.location.lng)
-    map.fitBounds(
-      [[Math.min(...lats), Math.min(...lngs)], [Math.max(...lats), Math.max(...lngs)]],
-      { padding: [40, 40], maxZoom: 14 },
-    )
-  }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
   return null
 }
 
